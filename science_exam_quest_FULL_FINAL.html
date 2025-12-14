@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Science Exam Quest – FULL FINAL EDITION</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:Arial;background:#020617;color:#f8fafc}
+.screen{display:none;padding:20px}
+.active{display:block}
+.card{background:#0f172a;border-radius:18px;padding:20px;max-width:560px;margin:auto}
+button,input,select{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;font-size:16px}
+button{background:#2563eb;color:white;cursor:pointer}
+.choice{background:#1e40af}
+.correct{background:#16a34a!important}
+.wrong{background:#dc2626!important}
+.explain{background:#020617;border-left:4px solid #22c55e;padding:10px;margin-top:10px;font-size:14px}
+.center{text-align:center}
+.big{font-size:42px}
+.hud{display:flex;justify-content:space-between;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="creator" class="screen active">
+  <div class="card center">
+    <h1>⚔️ Science Exam Quest</h1>
+    <p>Create Your Character</p>
+    <input id="name" placeholder="Character name">
+    <select id="avatar">
+      <option value="🧑‍🔬">Scientist</option>
+      <option value="🤖">Robot</option>
+      <option value="⚡">Lightning Hero</option>
+      <option value="🔥">Heat Master</option>
+    </select>
+    <button type="button" onclick="startGame()">Start Game</button>
+  </div>
+</div>
+
+<div id="hub" class="screen">
+  <div class="card center">
+    <div id="char" class="big"></div>
+    <h2 id="player"></h2>
+    <p>🏰 World Hub</p>
+    <button onclick="enterWorld(1)">🌡️ Temperature World</button>
+    <button onclick="enterWorld(2)">🔥 Heat Transfer World</button>
+    <button onclick="enterWorld(3)">⚡ Electricity World</button>
+    <button onclick="enterWorld(4)">🧮 Calculation World</button>
+    <p id="stats"></p>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="card">
+    <div class="hud">
+      <span id="levelName"></span>
+      <span id="xp"></span>
+    </div>
+    <h3 id="question"></h3>
+    <div id="choices"></div>
+    <div id="feedback"></div>
+    <button onclick="nextQ()">Next ➡</button>
+    <button onclick="backHub()">⬅ Hub</button>
+  </div>
+</div>
+
+<script>
+let xp=0, level=0, qi=0;
+
+const worlds={
+1:{name:"Temperature World",qs:[
+{q:"Temperature measures…",c:["Heat energy","Particle motion","Mass","Volume"],a:1,e:"Temperature shows how fast particles move."},
+{q:"As temperature increases, particles…",c:["Slow down","Speed up","Stop","Shrink"],a:1,e:"Higher temperature = faster particle motion."},
+{q:"Which scale uses absolute zero?",c:["Celsius","Fahrenheit","Kelvin","Joule"],a:2,e:"Kelvin starts at absolute zero."},
+{q:"Absolute zero equals…",c:["0°C","0°F","0 K","273 K"],a:2,e:"Absolute zero is 0 Kelvin."},
+{q:"Which is the coldest possible temperature?",c:["0°C","0°F","0 K","-273°C"],a:2,e:"0 K is the coldest possible temperature."}
+]},
+2:{name:"Heat Transfer World",qs:[
+{q:"Heat flows from…",c:["Cold to hot","Hot to cold","Big to small","Fast to slow"],a:1,e:"Heat always flows from warmer to cooler objects."},
+{q:"Heat transfer by direct contact",c:["Radiation","Convection","Conduction","Insulation"],a:2,e:"Conduction happens when objects touch."},
+{q:"Heat transfer by fluid movement",c:["Conduction","Convection","Radiation","Friction"],a:1,e:"Convection happens in liquids and gases."},
+{q:"Heat transfer by waves",c:["Radiation","Conduction","Convection","Contact"],a:0,e:"Radiation travels as waves."},
+{q:"Which is a good thermal conductor?",c:["Wood","Plastic","Metal","Rubber"],a:2,e:"Metals conduct heat well."},
+{q:"Which is a thermal insulator?",c:["Copper","Steel","Plastic","Aluminum"],a:2,e:"Insulators slow heat transfer."}
+]},
+3:{name:"Electricity World",qs:[
+{q:"Particle with negative charge",c:["Proton","Neutron","Electron","Atom"],a:2,e:"Electrons are negatively charged."},
+{q:"Opposite charges…",c:["Repel","Attract","Disappear","Freeze"],a:1,e:"Opposite charges attract."},
+{q:"Like charges…",c:["Attract","Repel","Stick","Neutralize"],a:1,e:"Like charges repel."},
+{q:"Static electricity is…",c:["Moving charges","Stored charges","Heat","Radiation"],a:1,e:"Static electricity is stored charge."},
+{q:"Charging by rubbing objects",c:["Induction","Conduction","Friction","Radiation"],a:2,e:"Rubbing transfers electrons (friction)."},
+{q:"Charging without touching",c:["Conduction","Friction","Induction","Heat"],a:2,e:"Induction charges without contact."},
+{q:"Voltage measures…",c:["Current","Electrical pressure","Energy","Heat"],a:1,e:"Voltage pushes electrons through a circuit."},
+{q:"Lightning is caused by…",c:["Rain","Static charge buildup","Wind","Heat"],a:1,e:"Lightning is a static discharge."},
+{q:"Battery converts ___ energy to electrical",c:["Thermal","Chemical","Mechanical","Nuclear"],a:1,e:"Batteries convert chemical energy to electrical energy."}
+]},
+4:{name:"Calculation World",qs:[
+{calc:true,q:"Find ΔT from 20°C to 50°C",ans:30,e:"Final − Initial = 50 − 20 = 30°C"},
+{calc:true,q:"Find ΔT from 10°C to 45°C",ans:35,e:"45 − 10 = 35°C"},
+{calc:true,q:"Q if m=2g, c=4 J/g°C, ΔT=10°C",ans:80,e:"Q = m·c·ΔT = 2×4×10 = 80 J"},
+{calc:true,q:"Q if m=5g, c=2 J/g°C, ΔT=5°C",ans:50,e:"Q = 5×2×5 = 50 J"},
+{calc:true,q:"How much heat to raise 1g of water 1°C?",ans:1,e:"That is 1 calorie by definition."}
+]}
+};
+
+function startGame(){
+ const name=document.getElementById("name").value||"Hero";
+ const avatar=document.getElementById("avatar").value;
+ document.getElementById("creator").classList.remove("active");
+ document.getElementById("hub").classList.add("active");
+ document.getElementById("player").textContent=name;
+ document.getElementById("char").textContent=avatar;
+ updateStats();
+}
+
+function updateStats(){
+ document.getElementById("stats").textContent="XP: "+xp;
+}
+
+function enterWorld(n){
+ level=n; qi=0;
+ document.getElementById("hub").classList.remove("active");
+ document.getElementById("game").classList.add("active");
+ loadQ();
+}
+
+function loadQ(){
+ const q=worlds[level].qs[qi];
+ document.getElementById("levelName").textContent=worlds[level].name;
+ document.getElementById("xp").textContent="XP: "+xp;
+ document.getElementById("feedback").innerHTML="";
+ const cEl=document.getElementById("choices");
+ cEl.innerHTML="";
+ document.getElementById("question").textContent=q.q;
+
+ if(q.calc){
+   const inp=document.createElement("input");
+   inp.placeholder="Enter answer";
+   const b=document.createElement("button");
+   b.textContent="Submit";
+   b.onclick=()=>{
+     if(Number(inp.value)==q.ans){xp+=10;showExplain("✅ Correct! "+q.e);}
+     else{showExplain("❌ Correct answer: "+q.ans+"<br>"+q.e);}
+   };
+   cEl.appendChild(inp); cEl.appendChild(b);
+ } else {
+   q.c.forEach((ch,i)=>{
+     const b=document.createElement("button");
+     b.textContent=ch; b.className="choice";
+     b.onclick=()=>{
+       if(i==q.a){xp+=10;showExplain("✅ Correct! "+q.e);}
+       else{showExplain("❌ Correct answer: "+q.c[q.a]+"<br>"+q.e);}
+     };
+     cEl.appendChild(b);
+   });
+ }
+}
+
+function showExplain(t){
+ document.getElementById("feedback").innerHTML="<div class='explain'>"+t+"</div>";
+}
+
+function nextQ(){
+ qi++;
+ if(qi<worlds[level].qs.length) loadQ();
+ else backHub();
+}
+
+function backHub(){
+ document.getElementById("game").classList.remove("active");
+ document.getElementById("hub").classList.add("active");
+ updateStats();
+}
+</script>
+</body>
+</html>
